@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — DocSense AI{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="page-header flex justify-between items-center" style="flex-wrap:wrap;gap:1rem">
+    <div>
+      <h1 class="page-title">📊 Document Vault</h1>
+      <p class="page-sub">AI-powered risk monitoring for all your critical documents</p>
+    </div>
+    <a href="{{ url_for('upload') }}" class="btn btn-primary">+ Upload Document</a>
+  </div>
+
+  <!-- Ollama Status -->
+  <div id="ollamaBar" class="ollama-bar ollama-offline">
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="ollama-dot"></div>
+      <span style="color:var(--sub)">Checking Ollama status...</span>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="g4" style="margin-bottom:1.5rem">
+    <div class="stat" style="border-top:2px solid var(--blue)">
+      <div class="stat-val" style="color:var(--blue)">{{ stats.total }}</div>
+      <div class="stat-lbl">Total Documents</div>
+    </div>
+    <div class="stat" style="border-top:2px solid var(--red)">
+      <div class="stat-val" style="color:var(--red)">{{ stats.expired + stats.critical }}</div>
+      <div class="stat-lbl">Expired / Critical</div>
+    </div>
+    <div class="stat" style="border-top:2px solid var(--orange)">
+      <div class="stat-val" style="color:var(--orange)">{{ stats.expiring_30 }}</div>
+      <div class="stat-lbl">Expiring in 30 days</div>
+    </div>
+    <div class="stat" style="border-top:2px solid var(--green)">
+      <div class="stat-val" style="color:var(--green)">{{ stats.safe }}</div>
+      <div class="stat-lbl">Safe Documents</div>
+    </div>
+  </div>
+
+  <!-- Alerts Banner -->
+  {% if alerts %}
+  <div class="card" style="border-left:3px solid var(--red);background:var(--glow-red);margin-bottom:1.5rem">
+    <div class="flex justify-between items-center mb-2">
+      <div class="card-title" style="margin:0;color:var(--red)">🔔 Active Risk Alerts</div>
+      <a href="{{ url_for('alerts') }}" class="btn btn-ghost btn-sm">View all →</a>
+    </div>
+    {% for alert in alerts %}
+    <div style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
+      <span>{% if alert.severity=='danger' %}🚨{% elif alert.severity=='warning' %}⚡{% else %}📅{% endif %}</span>
+      <div style="flex:1">
+        <div style="font-size:0.82rem;font-weight:600">{{ alert.original_name or 'Document Alert' }}</div>
+        <div style="font-size:0.78rem;color:var(--sub)">{{ alert.message }}</div>
+      </div>
+      {% if alert.doc_id %}
+      <a href="{{ url_for('doc_detail', doc_id=alert.doc_id) }}" class="btn btn-ghost btn-sm">View →</a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Documents Table -->
+  <div class="card" style="margin-bottom:1.5rem">
+    <div class="flex justify-between items-center" style="margin-bottom:1.2rem">
+      <div class="card-title" style="margin:0">Your Documents</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="text" id="searchInput" class="form-control" style="width:200px;padding:6px 12px;font-size:0.8rem" placeholder="🔍 Search...">
+      </div>
+    </div>
+
+    {% if docs %}
+    <table class="table" id="docsTable">
+      <thead>
+        <tr>
+          <th>Document</th>
+          <th>Type</th>
+          <th>Holder</th>
+          <th>Expiry Date</th>
+          <th>Days Left</th>
+          <th>Risk Level</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for doc in docs %}
+        {% set today_date = today %}
+        {% set exp = doc.expiry_date %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              <span style="font-size:1.4rem">{{ doc.doc_type | doc_icon }}</span>
+              <div>
+                <div style="font-weight:600;font-size:0.85rem;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ doc.original_name }}">
+                  {{ doc.original_name }}
+                </div>
+                <div style="font-size:0.72rem;color:var(--muted)">{{ doc.doc_subtype or doc.doc_type }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-size:0.8rem;color:var(--sub)">{{ DOC_KNOWLEDGE.get(doc.doc_type,{}).get('label','—') }}</td>
+          <td style="font-size:0.82rem">{{ doc.holder_name or '—' }}</td>
+          <td style="font-size:0.82rem;font-family:var(--mono)">
+            {% if doc.expiry_date %}
+              <span style="color:{% if doc.risk_level in ['EXPIRED','CRITICAL'] %}var(--red){% elif doc.risk_level=='HIGH' %}var(--orange){% else %}var(--sub){% endif %}">
+                {{ doc.expiry_date | fmt_date }}
+              </span>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if doc.expiry_date %}
+              {% set days = namespace(val=0) %}
+              <span class="text-mono fw-bold" style="font-size:0.85rem;color:{% if doc.risk_level in ['EXPIRED','CRITICAL'] %}var(--red){% elif doc.risk_level=='HIGH' %}var(--orange){% elif doc.risk_level=='MEDIUM' %}var(--yellow){% else %}var(--green){% endif %}">
+                {% if doc.risk_level == 'EXPIRED' %}Expired{% else %}{{ doc.expiry_date }}{% endif %}
+              </span>
+            {% else %}<span style="color:var(--muted)">N/A</span>{% endif %}
+          </td>
+          <td>
+            <span class="badge badge-{{ doc.risk_level | lower }}">
+              {{ doc.risk_level | risk_emoji }} {{ doc.risk_level }}
+            </span>
+          </td>
+          <td>
+            <div style="display:flex;gap:6px">
+              <a href="{{ url_for('doc_detail', doc_id=doc.id) }}" class="btn btn-ghost btn-sm">View</a>
+              <a href="{{ url_for('download_doc', doc_id=doc.id) }}" class="btn btn-outline btn-sm" title="Download">⬇</a>
+              <button onclick="deletePop({{ doc.id }},'{{ doc.original_name[:30] }}')" class="btn btn-sm" style="background:rgba(230,57,70,0.1);color:var(--red);border:1px solid rgba(230,57,70,0.2)" title="Delete">🗑</button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">
+      <div class="empty-icon">📂</div>
+      <h3>No documents yet</h3>
+      <p>Upload your first document to get AI-powered risk analysis</p>
+      <a href="{{ url_for('upload') }}" class="btn btn-primary">Upload Document</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Doc Type Distribution -->
+  {% if stats.types %}
+  <div class="card">
+    <div class="card-title">Document Types in Vault</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0.75rem">
+      {% for type_key, count in stats.types.items() %}
+      {% set info = DOC_KNOWLEDGE.get(type_key, {}) %}
+      <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.8rem;border-left:3px solid {{ info.get('color','#666') }}">
+        <div style="font-size:1.2rem;margin-bottom:4px">{{ info.get('icon','📄') }}</div>
+        <div style="font-size:0.8rem;font-weight:600">{{ info.get('label', type_key) }}</div>
+        <div style="font-size:0.72rem;color:var(--muted)">{{ count }} document{{ 's' if count!=1 else '' }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:1000;align-items:center;justify-content:center">
+  <div class="card" style="max-width:380px;width:90%">
+    <div style="font-size:2rem;text-align:center;margin-bottom:0.8rem">🗑️</div>
+    <h3 style="text-align:center;margin-bottom:0.5rem">Delete Document?</h3>
+    <p id="deleteDocName" style="text-align:center;color:var(--sub);font-size:0.85rem;margin-bottom:1.5rem"></p>
+    <p style="text-align:center;font-size:0.78rem;color:var(--red);margin-bottom:1.2rem">This will permanently delete the encrypted file from vault.</p>
+    <div style="display:flex;gap:10px">
+      <button onclick="document.getElementById('deleteModal').style.display='none'" class="btn btn-ghost btn-block">Cancel</button>
+      <form id="deleteForm" method="POST" style="flex:1">
+        <button type="submit" class="btn btn-danger btn-block">Delete</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+checkOllama('ollamaBar');
+
+function deletePop(id,name){
+  document.getElementById('deleteDocName').textContent='"'+name+'"';
+  document.getElementById('deleteForm').action='/doc/'+id+'/delete';
+  document.getElementById('deleteModal').style.display='flex';
+}
+document.getElementById('deleteModal').addEventListener('click',function(e){if(e.target===this)this.style.display='none'});
+
+// Search filter
+document.getElementById('searchInput').addEventListener('input',function(){
+  const q=this.value.toLowerCase();
+  document.querySelectorAll('#docsTable tbody tr').forEach(row=>{
+    row.style.display=row.textContent.toLowerCase().includes(q)?'':'none';
+  });
+});
+{% endblock %}
+</script>
+{% endblock %}

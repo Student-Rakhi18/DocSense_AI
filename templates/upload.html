@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Upload Document — DocSense AI{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="page-header">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-ghost btn-sm" style="margin-bottom:1rem">← Back</a>
+    <h1 class="page-title">📤 Upload Document</h1>
+    <p class="page-sub">AI analyzes type, extracts dates, predicts risk — automatically</p>
+  </div>
+
+  <!-- Ollama Status -->
+  <div id="ollamaBar" class="ollama-bar ollama-offline" style="margin-bottom:1.5rem">
+    <span style="color:var(--sub)">Checking AI engine...</span>
+  </div>
+
+  <div class="g2">
+    <!-- Upload Form -->
+    <div>
+      <div class="card">
+        <div class="card-title">Document Upload</div>
+        <form method="POST" enctype="multipart/form-data" id="uploadForm">
+
+          <!-- Drop Zone -->
+          <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+            <div class="drop-zone-icon" id="dzIcon">📎</div>
+            <h3 id="dzTitle">Drop document here or click to browse</h3>
+            <p>Supports: PDF, PNG, JPG, TXT, DOC, DOCX • Max 16MB</p>
+            <input type="file" id="fileInput" name="file" accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx,.xml,.csv" style="display:none" required onchange="onFileSelect(this)">
+          </div>
+          <div id="fileInfo" style="display:none;margin-top:0.8rem;padding:10px 14px;background:var(--glow-green);border-radius:var(--radius-sm);font-size:0.82rem;color:var(--green)"></div>
+
+          <div class="divider"></div>
+
+          <!-- Manual Inputs -->
+          <div class="form-group">
+            <label class="form-label">Document Type <span style="color:var(--muted)">(optional — AI auto-detects)</span></label>
+            <select class="form-control" name="doc_type">
+              <option value="">🤖 Auto-detect using AI</option>
+              {% for key, info in DOC_KNOWLEDGE.items() %}
+              <option value="{{ key }}">{{ info.icon }} {{ info.label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="g2">
+            <div class="form-group">
+              <label class="form-label">📅 Issue Date <span style="color:var(--muted)">(if not in doc)</span></label>
+              <input class="form-control" type="date" name="issue_date">
+            </div>
+            <div class="form-group">
+              <label class="form-label">📅 Expiry Date <span style="color:var(--muted)">(if not in doc)</span></label>
+              <input class="form-control" type="date" name="expiry_date">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">🏷️ Tags <span style="color:var(--muted)">(comma separated)</span></label>
+            <input class="form-control" type="text" name="tags" placeholder="personal, family, urgent">
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="submitBtn">
+            🧠 Analyze with AI
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Info Panel -->
+    <div style="display:flex;flex-direction:column;gap:1rem">
+
+      <!-- AI Pipeline -->
+      <div class="card">
+        <div class="card-title">🧠 How AI Works</div>
+        <div style="display:flex;flex-direction:column;gap:0.8rem">
+          {% set steps = [
+            ('🔍','NLP Classification','Identifies document type from text using keyword intelligence'),
+            ('📅','Date Extraction','Finds expiry, issue, and manufacturing dates automatically'),
+            ('⚡','Risk Calculation','Applies type-specific thresholds to determine urgency'),
+            ('🤖','Ollama LLM','Generates natural language explanation with legal consequences'),
+            ('🔒','Secure Storage','Encrypts file with AES-256 before saving to vault'),
+          ] %}
+          {% for icon, title, desc in steps %}
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <span style="font-size:1.2rem;flex-shrink:0">{{ icon }}</span>
+            <div>
+              <div style="font-size:0.82rem;font-weight:600">{{ title }}</div>
+              <div style="font-size:0.75rem;color:var(--sub)">{{ desc }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Risk Thresholds -->
+      <div class="card">
+        <div class="card-title">⚡ Risk Thresholds by Document</div>
+        <div style="display:flex;flex-direction:column;gap:0.5rem;font-size:0.78rem">
+          {% set show = ['passport','vehicle_insurance','health_insurance','driving_license','loan_document','income_tax_return','medical_prescription'] %}
+          {% for key in show %}
+          {% set info = DOC_KNOWLEDGE[key] %}
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)">
+            <span>{{ info.icon }} {{ info.label }}</span>
+            <div style="display:flex;gap:6px">
+              <span class="badge badge-critical" style="font-size:0.65rem">&lt;{{ info.risk_thresholds.high }}d</span>
+              <span class="badge badge-medium" style="font-size:0.65rem">&lt;{{ info.risk_thresholds.medium }}d</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Security -->
+      <div class="card" style="border-top:2px solid var(--green)">
+        <div class="card-title">🔒 Security</div>
+        <div style="display:flex;flex-direction:column;gap:0.5rem;font-size:0.8rem;color:var(--sub)">
+          <div>✅ AES-256 Fernet encryption</div>
+          <div>✅ SHA-256 integrity verification</div>
+          <div>✅ Randomized vault filenames</div>
+          <div>✅ PBKDF2-SHA256 passwords</div>
+          <div>✅ Complete audit trail</div>
+          <div>✅ Zero plain-text file storage</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+checkOllama('ollamaBar');
+
+function onFileSelect(input){
+  if(!input.files.length) return;
+  const f=input.files[0];
+  const info=document.getElementById('fileInfo');
+  info.style.display='block';
+  info.textContent=`✅ Selected: ${f.name} (${(f.size/1024/1024).toFixed(2)} MB)`;
+  document.getElementById('dzIcon').textContent='✅';
+  document.getElementById('dzTitle').textContent=f.name;
+  document.getElementById('dropZone').style.borderColor='var(--green)';
+}
+
+// Drag & drop
+const dz=document.getElementById('dropZone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('dragover')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('dragover'));
+dz.addEventListener('drop',e=>{
+  e.preventDefault();dz.classList.remove('dragover');
+  const file=e.dataTransfer.files[0];
+  if(file){
+    const dt=new DataTransfer();dt.items.add(file);
+    document.getElementById('fileInput').files=dt.files;
+    onFileSelect(document.getElementById('fileInput'));
+  }
+});
+
+document.getElementById('uploadForm').addEventListener('submit',function(e){
+  if(!document.getElementById('fileInput').files.length){e.preventDefault();alert('Please select a file first!');return;}
+  const btn=document.getElementById('submitBtn');
+  btn.textContent='⏳ Analyzing document...';
+  btn.disabled=true;
+  btn.style.opacity='0.7';
+});
+{% endblock %}
+</script>
+{% endblock %}

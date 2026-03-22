@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Login — DocSense AI{% endblock %}
+{% block content %}
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem">
+  <div style="width:100%;max-width:400px">
+
+    <!-- Logo -->
+    <div style="text-align:center;margin-bottom:2rem">
+      <div style="width:64px;height:64px;background:linear-gradient(135deg,var(--blue),var(--purple));border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 1rem">🧠</div>
+      <h1 style="font-size:1.7rem;font-weight:800;letter-spacing:-0.5px">DocSense<span style="color:var(--blue)">AI</span></h1>
+      <p style="color:var(--sub);font-size:0.85rem;margin-top:4px">Intelligent Document Vault</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Sign in to your vault</div>
+      <form method="POST">
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input class="form-control" type="text" name="username" placeholder="Enter username" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-control" type="password" name="password" placeholder="Enter password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top:0.5rem">
+          🔐 Sign In Securely
+        </button>
+      </form>
+      <div style="text-align:center;margin-top:1.2rem;font-size:0.82rem;color:var(--sub)">
+        New here? <a href="{{ url_for('register') }}" style="color:var(--blue);font-weight:600">Create account</a>
+      </div>
+    </div>
+
+    <!-- Security note -->
+    <div style="text-align:center;margin-top:1.2rem;font-size:0.75rem;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:12px">
+      <span>🔒 AES-256 Encrypted</span>
+      <span>•</span>
+      <span>🛡️ Zero plain-text storage</span>
+      <span>•</span>
+      <span>🧠 Ollama AI</span>
+    </div>
+  </div>
+</div>
+{% endblock %}

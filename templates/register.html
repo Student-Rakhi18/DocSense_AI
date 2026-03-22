@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Register — DocSense AI{% endblock %}
+{% block content %}
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem">
+  <div style="width:100%;max-width:460px">
+    <div style="text-align:center;margin-bottom:2rem">
+      <div style="width:56px;height:56px;background:linear-gradient(135deg,var(--blue),var(--purple));border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.7rem;margin:0 auto 0.8rem">🧠</div>
+      <h1 style="font-size:1.6rem;font-weight:800">DocSense<span style="color:var(--blue)">AI</span></h1>
+      <p style="color:var(--sub);font-size:0.85rem">Create your secure document vault</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Create account</div>
+      <form method="POST">
+        <div class="g2">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input class="form-control" type="text" name="full_name" placeholder="Rahul Sharma">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Username *</label>
+            <input class="form-control" type="text" name="username" placeholder="rahul123" required minlength="3">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address *</label>
+          <input class="form-control" type="email" name="email" placeholder="rahul@email.com" required>
+        </div>
+        <div class="g2">
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input class="form-control" type="tel" name="phone" placeholder="+91 98765 43210">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password * <span style="color:var(--muted)">(min 8)</span></label>
+            <input class="form-control" type="password" name="password" placeholder="Strong password" required minlength="8">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top:0.5rem">
+          🚀 Create Vault
+        </button>
+      </form>
+      <div style="text-align:center;margin-top:1rem;font-size:0.82rem;color:var(--sub)">
+        Already have an account? <a href="{{ url_for('login') }}" style="color:var(--blue);font-weight:600">Sign in</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

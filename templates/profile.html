@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Profile — DocSense AI{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="page-header">
+    <h1 class="page-title">👤 Profile & Security</h1>
+    <p class="page-sub">Account info, vault statistics, and audit trail</p>
+  </div>
+
+  <div class="g2">
+    <div style="display:flex;flex-direction:column;gap:1rem">
+      <!-- Account Info -->
+      <div class="card">
+        <div class="card-title">Account Information</div>
+        <table style="width:100%;font-size:0.88rem">
+          {% macro pr(l,v) %}<tr><td style="color:var(--sub);padding:9px 0;width:40%">{{l}}</td><td style="font-weight:500;padding:9px 0">{{v or '—'}}</td></tr>{% endmacro %}
+          {{ pr('Full Name', user.full_name) }}
+          {{ pr('Username', '@'+user.username) }}
+          {{ pr('Email', user.email) }}
+          {{ pr('Phone', user.phone) }}
+          {{ pr('Member Since', user.created_at) }}
+          {{ pr('Last Login', user.last_login) }}
+          {{ pr('Total Logins', user.login_count) }}
+        </table>
+      </div>
+
+      <!-- Vault Stats -->
+      <div class="card" style="border-top:2px solid var(--blue)">
+        <div class="card-title">📦 Vault Statistics</div>
+        <div style="text-align:center">
+          <div style="font-size:3rem;font-weight:800;color:var(--blue)">{{ doc_count }}</div>
+          <div style="font-size:0.78rem;color:var(--sub);text-transform:uppercase;letter-spacing:0.8px">Documents in Vault</div>
+        </div>
+      </div>
+
+      <!-- Security Status -->
+      <div class="card" style="border-top:2px solid var(--green)">
+        <div class="card-title">🔒 Security Status</div>
+        <div style="display:flex;flex-direction:column;gap:0.6rem;font-size:0.82rem">
+          <div>✅ AES-256 Fernet file encryption</div>
+          <div>✅ PBKDF2-SHA256 password hashing</div>
+          <div>✅ SHA-256 file integrity checks</div>
+          <div>✅ Randomized vault filenames</div>
+          <div>✅ Session-based authentication</div>
+          <div>✅ Complete audit logging</div>
+          <div>✅ Owner-only document access</div>
+          <div>✅ SQL injection protection</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Audit Log -->
+    <div class="card">
+      <div class="card-title">📋 Recent Activity (Audit Log)</div>
+      {% if logs %}
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Action</th>
+            <th>Detail</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td>
+              <span style="font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:99px;
+                background:{% if 'DELETE' in log.action %}rgba(230,57,70,0.12){% elif 'LOGIN' in log.action %}rgba(6,214,160,0.1){% else %}rgba(58,134,255,0.1){% endif %};
+                color:{% if 'DELETE' in log.action %}var(--red){% elif 'LOGIN' in log.action %}var(--green){% else %}var(--blue){% endif %}">
+                {{ log.action }}
+              </span>
+            </td>
+            <td style="font-size:0.78rem;color:var(--sub);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ log.detail }}">{{ log.detail or '—' }}</td>
+            <td style="font-size:0.72rem;color:var(--muted);white-space:nowrap">{{ log.ts }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p style="color:var(--muted);font-size:0.85rem">No activity yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Alerts — DocSense AI{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="page-header">
+    <h1 class="page-title">🔔 Risk Alerts</h1>
+    <p class="page-sub">All document risk notifications — sorted by urgency</p>
+  </div>
+
+  {% if alerts %}
+  <div style="display:flex;flex-direction:column;gap:0.75rem">
+    {% for a in alerts %}
+    {% set sev_colors = {'danger':'var(--red)','warning':'var(--orange)','info':'var(--blue)'} %}
+    {% set sev_icons = {'danger':'🚨','warning':'⚡','info':'📅'} %}
+    {% set c = sev_colors.get(a.severity, 'var(--sub)') %}
+    <div style="background:var(--card);border:1px solid var(--border);border-left:3px solid {{ c }};border-radius:var(--radius);padding:1.1rem;display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap">
+      <span style="font-size:1.3rem;flex-shrink:0">{{ sev_icons.get(a.severity,'📄') }}</span>
+      <div style="flex:1;min-width:200px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;flex-wrap:wrap">
+          <span style="font-weight:700;font-size:0.9rem">{{ a.title }}</span>
+          {% if a.original_name %}
+          <span style="font-size:0.75rem;color:var(--sub)">— {{ a.original_name }}</span>
+          {% endif %}
+          {% if not a.is_read %}
+          <span style="background:var(--red);color:#fff;font-size:0.65rem;padding:1px 6px;border-radius:99px;font-weight:700">NEW</span>
+          {% endif %}
+        </div>
+        <div style="font-size:0.82rem;color:var(--sub)">{{ a.message }}</div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:4px">{{ a.created_at }}</div>
+      </div>
+      {% if a.doc_id %}
+      <a href="{{ url_for('doc_detail', doc_id=a.doc_id) }}" class="btn btn-ghost btn-sm" style="flex-shrink:0">
+        View Document →
+      </a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">✅</div>
+    <h3>No Alerts!</h3>
+    <p>All your documents are in good standing.</p>
+    <a href="{{ url_for('upload') }}" class="btn btn-primary">Upload Document</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
